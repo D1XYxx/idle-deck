@@ -74,3 +74,37 @@ test('manual refresh during hours keeps the session, time limit and selected tit
  child.stdin.end();await once(child,'exit');
  assert.deepEqual(events.map(e=>e.ids),[[12,13],[]]);
 });
+test('automatic 15 minute handoff in the helper keeps both titles and the 30 minute cutoff',{timeout:25000},async t=>{
+ const child=fork(require.resolve('../engine/main.cjs'),[],{silent:true,env:{...process.env,DECK_TEST_ROTATION:'1'},execArgv:['--require',require.resolve('./mock.cjs')]});
+ t.after(()=>{if(child.exitCode==null) child.kill()});
+ const events=[];child.on('message',e=>events.push(e));
+ const states=createInterface({input:child.stdout})[Symbol.asyncIterator]();
+ async function read(){return JSON.parse((await states.next()).value)}
+ child.stdin.write('{"cmd":"login"}\n');
+ let state;
+ do{state=await read();}while(state.stage!=='ready'||state.busy);
+ child.stdin.write('{"cmd":"start","mode":"cards","minutes":30,"rotation":15,"ids":[12,13]}\n');
+ const initial=await read();
+ assert.deepEqual(initial.active.queue,[12,13]);
+ const start=initial.active.started;
+ let rotated=false;
+ while (true) {
+   state=await read();
+   if(!state.active) break;
+   const a=state.active;
+   assert.equal(a.until,start+1800000);
+   assert.equal(a.collected,0);
+   if(a.queue[0]===13){
+     assert.deepEqual(a.queue,[13,12]);assert.equal(a.since,start+900000);
+     assert.match(state.note,/конце очереди/);
+     rotated=true;
+   } else {
+     assert.equal(rotated,false);
+     assert.ok(state.checkedAt<start+900000);
+   }
+ }
+ assert.equal(rotated,true);
+ assert.equal(state.note,'Время сеанса истекло');
+ child.stdin.end();await once(child,'exit');
+ assert.deepEqual(events.map(e=>e.ids),[[12],[13],[]]);
+});
