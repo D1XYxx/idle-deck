@@ -1,0 +1,41 @@
+name: Сообщить об ошибке / Report a bug
+description: Опишите проблему с Idle Deck. English is welcome.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Это публичная форма. Не добавляйте QR-коды, Steam ID, токены, cookies, пароли или коды Steam Guard.
+        This form is public. Do not include QR codes, Steam IDs, tokens, cookies, passwords or Steam Guard codes.
+  - type: input
+    id: system
+    attributes:
+      label: Версии Idle Deck и macOS / App and macOS versions
+      placeholder: "0.3.0, macOS 15, Apple M2"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где проявляется проблема? / Affected area
+      options:
+        - Установка / Installation
+        - Вход / Login
+        - Демо / Demo
+        - Карточки / Cards
+        - Часы / Playtime
+        - Другое / Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Как повторить? / Steps to reproduce
+      description: Укажите шаги и настройки таймеров. Include relevant timer settings.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Ожидаемый и фактический результат / Expected and actual behavior
+    validations:
+      required: true
